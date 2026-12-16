@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+
 import {
     Avatar,
     Dropdown,
@@ -11,7 +12,6 @@ import {
 
 import {
     MenuFoldOutlined,
-    MenuUnfoldOutlined,
     MenuOutlined,
     UserOutlined,
     SettingOutlined,
@@ -22,34 +22,29 @@ import {
 import Sidebar from './Sidebar';
 
 const Header = ({ collapsed, setCollapsed }) => {
+
     const navigate = useNavigate();
     const location = useLocation();
 
     const [drawerOpen, setDrawerOpen] = useState(false);
 
-    const getPageTitle = () => {
-        const path = location.pathname;
-
-        const titles = {
-            '/dashboard': 'Dashboard',
-            '/users': 'Users',
-            '/brands': 'Car Brands',
-            '/body-types': 'Body Types',
-            '/models': 'Car Models',
-            '/variants': 'Car Variants',
-            '/overview': 'Car Overview',
-            '/specifications': 'Specifications',
-            '/interior-exterior': 'Interior & Exterior',
-            '/brochures': 'Car Brochures',
-            '/360-images': '360° Images',
-            '/reviews': 'Reviews',
-            '/reels': 'Reels',
-            '/model-images': 'Model Images',
-            '/car-videos': 'Car Videos',
-            '/settings': 'Settings'
-        };
-
-        return titles[path] || 'Car Review Admin';
+    const titles = {
+        '/dashboard': 'Dashboard',
+        '/users': 'Users',
+        '/brands': 'Car Brands',
+        '/body-types': 'Body Types',
+        '/models': 'Car Models',
+        '/variants': 'Car Variants',
+        '/overview': 'Car Overview',
+        '/specifications': 'Specifications',
+        '/interior-exterior': 'Interior & Exterior',
+        '/brochures': 'Car Brochures',
+        '/360-images': '360° Images',
+        '/reviews': 'Reviews',
+        '/reels': 'Reels',
+        '/model-images': 'Model Images',
+        '/car-videos': 'Car Videos',
+        '/settings': 'Settings'
     };
 
     const handleLogout = () => {
@@ -85,65 +80,69 @@ const Header = ({ collapsed, setCollapsed }) => {
 
     return (
         <>
-            <header className="h-[72px] bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-6 sticky top-0 z-30">
+            <header className="sticky top-0 z-30 w-full h-[72px] min-h-[72px] bg-white border-b border-slate-200">
 
-                <div className="flex items-center gap-4">
+                <div className="w-full h-full flex items-center justify-between px-4 sm:px-5 lg:px-6 gap-3">
 
-                    <Button
-                        type="text"
-                        icon={
-                            <MenuFoldOutlined className="text-lg" />
-                        }
-                        onClick={() => setCollapsed(!collapsed)}
-                        className="hidden lg:flex items-center justify-center"
-                    />
+                    <div className="flex items-center gap-3 min-w-0">
 
-                    <Button
-                        type="text"
-                        icon={<MenuOutlined className="text-lg" />}
-                        onClick={() => setDrawerOpen(true)}
-                        className="flex lg:!hidden items-center justify-center"
-                    />
+                        <Button
+                            type="text"
+                            icon={<MenuFoldOutlined className="text-lg" />}
+                            onClick={() => setCollapsed(!collapsed)}
+                            className="hidden lg:flex !w-10 !h-10 !items-center !justify-center !shrink-0"
+                        />
 
-                    <div>
-                        <h2 className="text-lg md:text-xl font-bold text-slate-800">
-                            {getPageTitle()}
-                        </h2>
-                        <p className="hidden sm:block text-xs text-slate-400 mt-1">
-                            Welcome to Car Review Admin Panel
-                        </p>
+                        <Button
+                            type="text"
+                            icon={<MenuOutlined className="text-lg" />}
+                            onClick={() => setDrawerOpen(true)}
+                            className="flex lg:!hidden !w-10 !h-10 !items-center !justify-center !shrink-0"
+                        />
+
+                        <div className="min-w-0">
+                            <h2 className="text-lg md:text-xl font-bold text-slate-800 truncate">
+                                {titles[location.pathname] || 'Car Review Admin'}
+                            </h2>
+
+                            <p className="hidden sm:block text-xs text-slate-400 mt-1 truncate">
+                                Welcome to Car Review Admin Panel
+                            </p>
+                        </div>
+
                     </div>
 
-                </div>
+                    <div className="flex items-center shrink-0">
 
-                <div className="flex items-center gap-3">
+                        <Dropdown
+                            menu={{ items: profileItems }}
+                            trigger={['click']}
+                            placement="bottomRight"
+                        >
+                            <div className="flex items-center gap-2 sm:gap-3 cursor-pointer rounded-xl px-2 sm:px-3 py-2 hover:bg-slate-50 transition-colors">
 
-                    <Dropdown
-                        menu={{ items: profileItems }}
-                        trigger={['click']}
-                        placement="bottomRight"
-                    >
-                        <div className="flex items-center gap-2 cursor-pointer hover:bg-slate-50 rounded-lg px-2 py-1.5">
+                                <Avatar
+                                    size={38}
+                                    icon={<UserOutlined />}
+                                    className="!bg-blue-600 shrink-0"
+                                />
 
-                            <Avatar
-                                size={38}
-                                icon={<UserOutlined />}
-                                className="!bg-blue-600"
-                            />
+                                <div className="hidden sm:block text-left">
+                                    <p className="text-sm font-semibold text-slate-700 leading-5">
+                                        Admin
+                                    </p>
 
-                            <div className="hidden sm:block text-left">
-                                <p className="text-sm font-semibold text-slate-700">
-                                    Admin
-                                </p>
-                                <p className="text-xs text-slate-400">
-                                    Super Admin
-                                </p>
+                                    <p className="text-xs text-slate-400 leading-4">
+                                        Super Admin
+                                    </p>
+                                </div>
+
+                                <DownOutlined className="hidden sm:block text-xs text-slate-400 ml-1" />
+
                             </div>
+                        </Dropdown>
 
-                            <DownOutlined className="text-xs text-slate-400 hidden sm:block" />
-
-                        </div>
-                    </Dropdown>
+                    </div>
 
                 </div>
 

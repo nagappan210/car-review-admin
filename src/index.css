@@ -1,72 +1,11 @@
-
 @import "tailwindcss";
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
 
 body {
     font-family: Arial, sans-serif;
     background-color: #f8fafc;
 }
 
-
 .sidebar-menu .ant-menu {
     background: transparent !important;
     border-inline-end: none !important;
 }
-
-.sidebar-menu .ant-menu-item,
-.sidebar-menu .ant-menu-submenu-title {
-    height: 44px !important;
-    line-height: 44px !important;
-    margin: 4px 10px !important;
-    width: calc(100% - 20px) !important;
-    border-radius: 8px !important;
-    color: #cbd5e1 !important;
-    font-size: 13px !important;
-}
-
-.sidebar-menu .ant-menu-item .anticon,
-.sidebar-menu .ant-menu-submenu-title .anticon {
-    font-size: 17px !important;
-}
-
-.sidebar-menu .ant-menu-item-selected {
-    background: #2563eb !important;
-    color: #ffffff !important;
-}
-
-.sidebar-menu .ant-menu-item:hover,
-.sidebar-menu .ant-menu-submenu-title:hover {
-    background: rgba(255, 255, 255, 0.08) !important;
-    color: #ffffff !important;
-}
-
-.sidebar-menu .ant-menu-sub {
-    background: transparent !important;
-}
-
-.sidebar-menu .ant-menu-submenu-selected > .ant-menu-submenu-title {
-    color: #60a5fa !important;
-}
-
-.sidebar-menu .ant-menu-inline .ant-menu-item {
-    padding-left: 48px !important;
-}
-
-.sidebar-menu .ant-menu-submenu-arrow {
-    color: #94a3b8 !important;
-}
-
-.sidebar-menu::-webkit-scrollbar {
-    width: 4px;
-}
-
-.sidebar-menu::-webkit-scrollbar-thumb {
-    background: #334155;
-    border-radius: 10px;
-}
-

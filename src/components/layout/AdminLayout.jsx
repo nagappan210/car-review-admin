@@ -12,7 +12,7 @@ const AdminLayout = () => {
         <div className="min-h-screen bg-slate-100">
 
             <aside
-                className={`hidden lg:block fixed top-0 left-0 h-screen z-40 transition-all duration-300 ${
+                className={`hidden lg:block fixed inset-y-0 left-0 z-40 transition-[width] duration-300 ${
                     collapsed ? 'w-[80px]' : 'w-[260px]'
                 }`}
             >
@@ -20,7 +20,7 @@ const AdminLayout = () => {
             </aside>
 
             <div
-                className={`min-h-screen flex flex-col transition-all duration-300 ${
+                className={`min-h-screen flex flex-col transition-[margin] duration-300 ${
                     collapsed ? 'lg:ml-[80px]' : 'lg:ml-[260px]'
                 }`}
             >
@@ -29,7 +29,7 @@ const AdminLayout = () => {
                     setCollapsed={setCollapsed}
                 />
 
-                <main className="flex-1 p-4 md:p-6">
+                <main className="flex-1 min-w-0 p-4 md:p-6">
                     <Outlet />
                 </main>
 

@@ -11,6 +11,9 @@ import Dashboard from '../pages/dashboard/Dashboard';
 
 import ProtectedRoute from './ProtectedRoute';
 import AdminLayout from '../components/layout/AdminLayout';
+import Users from '../pages/users/Users';
+import Brands from '../pages/brands/Brands';
+import BodyTypes from '../pages/body-types/BodyTypes';
 
 const AppRoutes = () => {
 
@@ -37,6 +40,21 @@ const AppRoutes = () => {
                         <Route
                             path="/dashboard"
                             element={<Dashboard />}
+                        />
+
+                        <Route
+                            path="/users"
+                            element={<Users />}
+                        />
+
+                        <Route
+                            path="/brands"
+                            element={<Brands />}
+                        />
+
+                        <Route
+                            path="/body-types"
+                            element={<BodyTypes />}
                         />
 
                     </Route>
