@@ -12,7 +12,9 @@ import {
     Popconfirm,
     Image,
     message,
-    Empty
+    Empty,
+    Upload,
+    Tag
 } from 'antd';
 
 import {
@@ -21,66 +23,85 @@ import {
     SearchOutlined,
     EditOutlined,
     DeleteOutlined,
-    UploadOutlined
+    UploadOutlined,
+    InboxOutlined
 } from '@ant-design/icons';
 
-import api from '../../services/api';
+import { getBrands } from '../../services/brandService';
+
+import {
+    getBodyTypes,
+    addBodyType,
+    updateBodyType,
+    deleteBodyType,
+    uploadBodyTypeCSV
+} from '../../services/bodyTypeService';
 
 const BodyTypes = () => {
 
+    const [form] = Form.useForm();
+
     const [bodyTypes, setBodyTypes] = useState([]);
+
     const [brands, setBrands] = useState([]);
 
     const [loading, setLoading] = useState(false);
+
     const [saveLoading, setSaveLoading] = useState(false);
 
     const [searchText, setSearchText] = useState('');
+
     const [page, setPage] = useState(1);
 
     const [pagination, setPagination] = useState({
-        current: 1,
-        pageSize: 10,
-        total: 0
+        limit: 10,
+        recCnt: 0,
+        totalPages: 0,
+        nxtpage: 0
     });
 
     const [modalOpen, setModalOpen] = useState(false);
+
     const [csvModalOpen, setCsvModalOpen] = useState(false);
 
     const [editId, setEditId] = useState(null);
-    const [bodyTypeImage, setBodyTypeImage] = useState(null);
-    const [csvFile, setCsvFile] = useState(null);
 
-    const [form] = Form.useForm();
+    const [bodyTypeImage, setBodyTypeImage] = useState(null);
+
+    const [existingImage, setExistingImage] = useState('');
+
+    const [csvFile, setCsvFile] = useState(null);
 
     const fetchBrands = async () => {
 
         try {
 
-            const response = await api.post('/brand', {
-                status: 1,
+            const response = await getBrands({
                 page: 1,
-                brand_name: ''
+                limit: 100,
+                search_text: ''
             });
 
-            if (response.data.result === "1") {
+            if (response.result === '1') {
 
-                setBrands(response.data.data || []);
+                setBrands(response.data || []);
 
             } else {
 
-                message.error(
-                    response.data.error || 'Unable to fetch brands'
-                );
+                message.error(response.error || 'Unable to fetch brands');
 
             }
 
         } catch (error) {
 
             message.error(
-                error.response?.data?.error || 'Brand fetching failed'
+                error.response?.data?.error ||
+                error.response?.data?.message ||
+                'Brand fetching failed'
             );
 
         }
+
     };
 
     const fetchBodyTypes = async (
@@ -88,47 +109,56 @@ const BodyTypes = () => {
         search = searchText
     ) => {
 
-        setLoading(true);
-
         try {
 
-            const response = await api.post('/body_type', {
-                status: 1,
+            setLoading(true);
+
+            const response = await getBodyTypes({
                 page: currentPage,
+                limit: 10,
                 search_text: search
             });
 
-            if (response.data.result === "1") {
+            if (response.result === '1') {
 
-                setBodyTypes(response.data.data || []);
+                setBodyTypes(response.data || []);
 
                 setPagination({
-                    current: response.data.page || currentPage,
-                    pageSize: response.data.limit || 10,
-                    total: response.data.recCnt || 0
+                    limit: response.limit || 10,
+                    recCnt: response.recCnt || 0,
+                    totalPages: response.totalPages || 0,
+                    nxtpage: response.nxtpage || 0
                 });
 
             } else {
 
                 setBodyTypes([]);
 
-                message.error(
-                    response.data.error || 'Body type fetching failed'
-                );
+                setPagination({
+                    limit: 10,
+                    recCnt: 0,
+                    totalPages: 0,
+                    nxtpage: 0
+                });
 
             }
 
         } catch (error) {
 
             message.error(
-                error.response?.data?.error || 'Body type fetching failed'
+                error.response?.data?.error ||
+                error.response?.data?.message ||
+                'Body type fetching failed'
             );
+
+            setBodyTypes([]);
 
         } finally {
 
             setLoading(false);
 
         }
+
     };
 
     useEffect(() => {
@@ -152,7 +182,10 @@ const BodyTypes = () => {
     const openAddModal = () => {
 
         setEditId(null);
+
         setBodyTypeImage(null);
+
+        setExistingImage('');
 
         form.resetFields();
 
@@ -163,10 +196,13 @@ const BodyTypes = () => {
     const openEditModal = (record) => {
 
         setEditId(record.id);
+
         setBodyTypeImage(null);
 
+        setExistingImage(record.image || '');
+
         form.setFieldsValue({
-            brand_id: record.brand_id,
+            brand_id: Number(record.brand_id),
             body_type: record.body_type
         });
 
@@ -177,8 +213,12 @@ const BodyTypes = () => {
     const closeModal = () => {
 
         setModalOpen(false);
+
         setEditId(null);
+
         setBodyTypeImage(null);
+
+        setExistingImage('');
 
         form.resetFields();
 
@@ -187,7 +227,8 @@ const BodyTypes = () => {
     const handleSubmit = async (values) => {
 
         const selectedBrand = brands.find(
-            brand => Number(brand.brand_id) === Number(values.brand_id)
+            brand =>
+                Number(brand.brand_id) === Number(values.brand_id)
         );
 
         if (!selectedBrand) {
@@ -198,55 +239,54 @@ const BodyTypes = () => {
 
         }
 
-        setSaveLoading(true);
+        const submitValues = {
+            ...values,
+            brand_name: selectedBrand.brand_name
+        };
 
         try {
 
-            const formData = new FormData();
+            setSaveLoading(true);
 
-            formData.append('status', editId ? 3 : 2);
-
-            formData.append('brand_id', values.brand_id);
-
-            formData.append(
-                'brand_name',
-                selectedBrand.brand_name
-            );
-
-            formData.append(
-                'body_type',
-                values.body_type
-            );
+            let response;
 
             if (editId) {
 
-                formData.append('id', editId);
+                response = await updateBodyType(
+                    editId,
+                    submitValues,
+                    bodyTypeImage
+                );
+
+            } else {
+
+                response = await addBodyType(
+                    submitValues,
+                    bodyTypeImage
+                );
 
             }
 
-            if (bodyTypeImage) {
+            if (response.result === '1') {
 
-                formData.append('icon', bodyTypeImage);
-
-            }
-
-            const response = await api.post(
-                '/body_type',
-                formData
-            );
-
-            if (response.data.result === "1") {
-
-                message.success(response.data.message);
+                message.success(
+                    response.message || 'Body type saved successfully'
+                );
 
                 closeModal();
 
-                fetchBodyTypes(page, searchText);
+                setPage(1);
+
+                setSearchText('');
+
+                fetchBodyTypes(1, '');
 
             } else {
 
                 message.error(
-                    response.data.error || 'Operation failed'
+                    response.error ||
+                    response.message ||
+                    'Operation failed'
                 );
 
             }
@@ -254,7 +294,9 @@ const BodyTypes = () => {
         } catch (error) {
 
             message.error(
-                error.response?.data?.error || 'Something went wrong'
+                error.response?.data?.error ||
+                error.response?.data?.message ||
+                'Something went wrong'
             );
 
         } finally {
@@ -262,35 +304,36 @@ const BodyTypes = () => {
             setSaveLoading(false);
 
         }
+
     };
 
     const handleDelete = async (id) => {
 
         try {
 
-            const response = await api.post('/body_type', {
-                status: 4,
-                id: id
-            });
+            const response = await deleteBodyType(id);
 
-            if (response.data.result === "1") {
+            if (response.result === '1') {
 
-                message.success(response.data.message);
+                message.success(
+                    response.message || 'Body type deleted successfully'
+                );
 
-                if (bodyTypes.length === 1 && page > 1) {
+                const nextPage =
+                    bodyTypes.length === 1 && page > 1
+                        ? page - 1
+                        : page;
 
-                    setPage(page - 1);
+                setPage(nextPage);
 
-                } else {
-
-                    fetchBodyTypes(page, searchText);
-
-                }
+                fetchBodyTypes(nextPage, searchText);
 
             } else {
 
                 message.error(
-                    response.data.error || 'Delete failed'
+                    response.error ||
+                    response.message ||
+                    'Delete failed'
                 );
 
             }
@@ -298,77 +341,91 @@ const BodyTypes = () => {
         } catch (error) {
 
             message.error(
-                error.response?.data?.error || 'Delete failed'
+                error.response?.data?.error ||
+                error.response?.data?.message ||
+                'Delete failed'
             );
 
         }
+
     };
 
     const handleCsvUpload = async () => {
 
         if (!csvFile) {
 
-            message.error('Please select CSV file');
+            message.warning('Please select CSV file');
 
             return;
 
         }
 
-        setSaveLoading(true);
-
         try {
 
-            const formData = new FormData();
+            setSaveLoading(true);
 
-            formData.append('status', 5);
-            formData.append('csv_file', csvFile);
+            const response = await uploadBodyTypeCSV(csvFile);
 
-            const response = await api.post(
-                '/body_type',
-                formData
-            );
+            if (response.result === '1') {
 
-            if (response.data.result === "1") {
-
-                const uploadData = response.data.data;
+                const uploadData = response.data || {};
 
                 message.success(
-                    `${uploadData.inserted_count} body types uploaded successfully`
+                    `${uploadData.inserted_count || 0} body types uploaded successfully`
                 );
 
                 if (uploadData.failed_count > 0) {
 
-                    message.warning(
-                        `${uploadData.failed_count} rows failed`
-                    );
+                    Modal.info({
+                        title: 'CSV Upload Details',
+                        width: 600,
+                        content: (
+                            <div className="mt-3">
 
-                    console.log(
-                        'CSV Errors:',
-                        uploadData.errors
-                    );
+                                <p>
+                                    Inserted: {uploadData.inserted_count || 0}
+                                </p>
+
+                                <p>
+                                    Failed: {uploadData.failed_count || 0}
+                                </p>
+
+                                <pre className="mt-3 max-h-60 overflow-auto rounded-lg bg-gray-100 p-3 text-xs">
+                                    {JSON.stringify(uploadData.errors || [], null, 2)}
+                                </pre>
+
+                            </div>
+                        )
+                    });
 
                 }
 
                 setCsvModalOpen(false);
+
                 setCsvFile(null);
+
                 setPage(1);
 
-                fetchBodyTypes(1, searchText);
+                setSearchText('');
+
+                fetchBodyTypes(1, '');
 
             } else {
 
                 message.error(
-                    response.data.error || 'CSV upload failed'
+                    response.error ||
+                    response.message ||
+                    'CSV upload failed'
                 );
-
-                console.log('CSV Upload Response:', response.data);
 
             }
 
         } catch (error) {
 
             message.error(
-                error.response?.data?.error || 'CSV upload failed'
+                error.response?.data?.error ||
+                error.response?.data?.message ||
+                'CSV upload failed'
             );
 
         } finally {
@@ -376,11 +433,13 @@ const BodyTypes = () => {
             setSaveLoading(false);
 
         }
+
     };
 
     const handleRefresh = () => {
 
         setSearchText('');
+
         setPage(1);
 
         if (page === 1 && searchText === '') {
@@ -400,9 +459,10 @@ const BodyTypes = () => {
 
             render: (_, record, index) => {
 
-                return (page - 1) * 10 + index + 1;
+                return (page - 1) * pagination.limit + index + 1;
 
             }
+
         },
 
         {
@@ -414,7 +474,16 @@ const BodyTypes = () => {
         {
             title: 'Body Type',
             dataIndex: 'body_type',
-            key: 'body_type'
+            key: 'body_type',
+
+            render: (bodyType) => (
+
+                <span className="font-medium text-gray-800">
+                    {bodyType}
+                </span>
+
+            )
+
         },
 
         {
@@ -431,23 +500,24 @@ const BodyTypes = () => {
                         alt="Body Type"
                         width={65}
                         height={45}
-                        className="rounded object-cover"
+                        className="rounded-lg object-cover"
                     />
 
                 ) : (
 
-                    <span className="text-gray-400">
+                    <Tag color="default">
                         No Image
-                    </span>
+                    </Tag>
 
                 )
 
             )
+
         },
 
         {
-            title: 'Action',
-            key: 'action',
+            title: 'Actions',
+            key: 'actions',
             width: 150,
 
             render: (_, record) => (
@@ -478,25 +548,26 @@ const BodyTypes = () => {
                 </div>
 
             )
+
         }
 
     ];
 
     return (
 
-        <div className="p-6">
+        <div className="p-4 md:p-6">
 
-            <Card className="shadow-sm">
+            <Card className="rounded-xl shadow-sm">
 
-                <div className="flex flex-col gap-4 mb-6 md:flex-row md:items-center md:justify-between">
+                <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 
                     <div>
 
-                        <h2 className="text-2xl font-semibold text-gray-800">
-                            Body Types
+                        <h2 className="text-2xl font-bold text-gray-800">
+                            Body Type Management
                         </h2>
 
-                        <p className="text-sm text-gray-500 mt-1">
+                        <p className="mt-1 text-sm text-gray-500">
                             Manage car body types
                         </p>
 
@@ -533,13 +604,14 @@ const BodyTypes = () => {
 
                 </div>
 
-                <div className="mb-5 max-w-sm">
+                <div className="mb-5 max-w-md">
 
                     <Input
                         placeholder="Search brand or body type"
                         prefix={<SearchOutlined />}
                         value={searchText}
                         allowClear
+                        size="large"
                         onChange={(e) => {
                             setSearchText(e.target.value);
                             setPage(1);
@@ -559,11 +631,13 @@ const BodyTypes = () => {
                         )
                     }}
                     pagination={{
-                        current: pagination.current,
-                        pageSize: pagination.pageSize,
-                        total: pagination.total,
+                        current: page,
+                        pageSize: pagination.limit,
+                        total: pagination.recCnt,
                         showSizeChanger: false,
-                        onChange: (current) => setPage(current),
+                        onChange: (currentPage) => {
+                            setPage(currentPage);
+                        },
                         showTotal: (total) =>
                             `Total ${total} body types`
                     }}
@@ -602,7 +676,7 @@ const BodyTypes = () => {
                             showSearch
                             optionFilterProp="label"
                             options={brands.map(brand => ({
-                                value: brand.brand_id,
+                                value: Number(brand.brand_id),
                                 label: brand.brand_name
                             }))}
                         />
@@ -620,30 +694,61 @@ const BodyTypes = () => {
                         ]}
                     >
 
-                        <Input placeholder="Enter Body Type" />
+                        <Input
+                            placeholder="Enter Body Type"
+                            size="large"
+                        />
 
                     </Form.Item>
 
                     <Form.Item label="Body Type Image">
 
-                        <input
-                            type="file"
+                        <Upload
                             accept="image/*"
-                            className="block w-full rounded-lg border border-gray-300 p-2 text-sm"
-                            onChange={(e) => {
-                                setBodyTypeImage(
-                                    e.target.files?.[0] || null
-                                );
-                            }}
-                        />
+                            maxCount={1}
+                            beforeUpload={(file) => {
 
-                        <p className="mt-1 text-xs text-gray-500">
-                            Select an image for this body type.
-                        </p>
+                                setBodyTypeImage(file);
+
+                                return false;
+
+                            }}
+                            onRemove={() => {
+
+                                setBodyTypeImage(null);
+
+                            }}
+                        >
+
+                            <Button icon={<UploadOutlined />}>
+                                Select Image
+                            </Button>
+
+                        </Upload>
+
+                        {existingImage && !bodyTypeImage && (
+
+                            <div className="mt-3">
+
+                                <p className="mb-2 text-sm text-gray-500">
+                                    Existing Image
+                                </p>
+
+                                <Image
+                                    src={existingImage}
+                                    alt="Existing Body Type"
+                                    width={100}
+                                    height={70}
+                                    className="rounded-lg object-cover"
+                                />
+
+                            </div>
+
+                        )}
 
                     </Form.Item>
 
-                    <div className="flex justify-end gap-2">
+                    <div className="mt-6 flex justify-end gap-2">
 
                         <Button onClick={closeModal}>
                             Cancel
@@ -675,26 +780,42 @@ const BodyTypes = () => {
                 okText="Upload"
             >
 
-                <div className="space-y-3">
+                <div className="space-y-4">
 
                     <p className="text-sm text-gray-600">
                         Select a CSV file with brand_name and body_type columns.
                     </p>
 
-                    <input
-                        type="file"
+                    <Upload.Dragger
                         accept=".csv"
-                        className="block w-full rounded-lg border border-gray-300 p-2 text-sm"
-                        onChange={(e) => {
-                            setCsvFile(
-                                e.target.files?.[0] || null
-                            );
+                        maxCount={1}
+                        beforeUpload={(file) => {
+
+                            setCsvFile(file);
+
+                            return false;
+
                         }}
-                    />
+                        onRemove={() => setCsvFile(null)}
+                    >
+
+                        <p className="text-3xl text-blue-500">
+                            <InboxOutlined />
+                        </p>
+
+                        <p className="font-medium">
+                            Click or drag CSV file to upload
+                        </p>
+
+                        <p className="text-xs text-gray-400">
+                            CSV files only
+                        </p>
+
+                    </Upload.Dragger>
 
                     <div className="rounded-lg bg-gray-50 p-3">
 
-                        <p className="text-sm font-medium mb-2">
+                        <p className="mb-2 text-sm font-medium">
                             CSV Format
                         </p>
 

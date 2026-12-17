@@ -14,6 +14,18 @@ import AdminLayout from '../components/layout/AdminLayout';
 import Users from '../pages/users/Users';
 import Brands from '../pages/brands/Brands';
 import BodyTypes from '../pages/body-types/BodyTypes';
+import Models from '../pages/models/Models';
+import Variants from '../pages/variants/Variants';
+import Overviews from '../pages/overviews/Overviews';
+import Specifications from '../pages/specifications/Specifications';
+import InteriorAndExteriors from '../pages/interiorAndExteriors/InteriorAndExteriors';
+import CarBrochures from '../pages/carBrochures/CarBrochures';
+import UpcomingCars from '../pages/upcomingCars/UpcomingCars';
+import ScrapeSwift360 from '../pages/scrapeSwift360/ScrapeSwift360';
+import ScrapModelImages from '../pages/scrapModelImages/ScrapModelImages';
+import ModelImages from '../pages/modelImages/ModelImages';
+import CarVideos from '../pages/carVideos/CarVideos';
+import UserReels from '../pages/userReels/UserReels';
 
 const AppRoutes = () => {
 
@@ -57,6 +69,62 @@ const AppRoutes = () => {
                             element={<BodyTypes />}
                         />
 
+                        <Route 
+                            path='/models'
+                            element={<Models />}/>
+
+                        <Route 
+                            path="/variants" 
+                            element={<Variants />} />
+
+                        <Route 
+                            path="/overview" 
+                            element={<Overviews />} />
+                        
+                        <Route
+                            path='/specifications'
+                            element={<Specifications/>}/>
+
+                        <Route
+                            path="/interior-exterior"
+                            element={<InteriorAndExteriors />}
+                        />
+
+                        <Route
+                            path="/brochures"
+                            element={<CarBrochures />}
+                        />
+
+                        <Route
+                            path="/up-coming-car"
+                            element={<UpcomingCars />}
+                        />
+
+                        <Route
+                            path="/360-scrap"
+                            element={<ScrapeSwift360/>}
+                        />
+
+                        <Route
+                            path="/360-images"
+                            element={<ScrapModelImages />}
+                        />
+
+                        <Route
+                            path="/model-images"
+                            element={<ModelImages />}
+                        />
+
+                        <Route
+                            path="/car-videos"
+                            element={<CarVideos />}
+                        />
+
+                        <Route
+                            path="/reels"
+                            element={<UserReels />}
+                        />
+                        
                     </Route>
 
                 </Route>

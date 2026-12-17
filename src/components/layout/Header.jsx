@@ -39,6 +39,8 @@ const Header = ({ collapsed, setCollapsed }) => {
         '/specifications': 'Specifications',
         '/interior-exterior': 'Interior & Exterior',
         '/brochures': 'Car Brochures',
+        '/up-coming-car': 'Upcoming Car',
+        '/360-scrap': '360° Scrap',
         '/360-images': '360° Images',
         '/reviews': 'Reviews',
         '/reels': 'Reels',

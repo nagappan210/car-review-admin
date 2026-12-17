@@ -1,7 +1,7 @@
 import api from "./api"
 
 export const adminLogin = async (values) =>{
-    const response = await api.post('/login' , {
+    const response = await api.post('/admin/login' , {
         email: values.email,
         password: values.password,
     });

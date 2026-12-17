@@ -50,7 +50,7 @@ const Users = () => {
 
             setLoading(true);
 
-            const response = await api.post('/get_users', {
+            const response = await api.post('/admin/get_users', {
                 status: status,
                 page: page,
                 search_text: searchText.trim()

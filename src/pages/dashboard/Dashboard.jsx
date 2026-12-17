@@ -37,7 +37,7 @@ const Dashboard = () => {
                 setLoading(true);
             }
 
-            const response = await api.get('/dashboard_data');
+            const response = await api.get('/admin/dashboard_data');
 
             if (
                 response.data.result === "1" &&

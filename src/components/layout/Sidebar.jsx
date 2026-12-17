@@ -89,6 +89,17 @@ const Sidebar = ({ collapsed = false, onClose }) => {
                     key: '/brochures',
                     label: 'Brochures'
                 },
+
+                {
+                    key: '/up-coming-car',
+                    label: 'Upcoming Car'
+                },
+
+                {
+                    key: '/360-scrap',
+                    label: '360° scrap'
+                },
+
                 {
                     key: '/360-images',
                     label: '360° Images'

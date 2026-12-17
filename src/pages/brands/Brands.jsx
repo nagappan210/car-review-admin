@@ -5,28 +5,34 @@ import {
     Card,
     Button,
     Table,
-    Spin,
-    Empty,
-    message,
     Input,
-    Form,
     Modal,
+    Form,
     Select,
+    Upload,
     Popconfirm,
     Tag,
-    Upload
+    message,
+    Empty
 } from 'antd';
 
 import {
     PlusOutlined,
-    ReloadOutlined,
     SearchOutlined,
+    ReloadOutlined,
     EditOutlined,
     DeleteOutlined,
-    UploadOutlined
+    UploadOutlined,
+    InboxOutlined
 } from '@ant-design/icons';
 
-import api from '../../services/api';
+import {
+    getBrands,
+    addBrand,
+    updateBrand,
+    deleteBrand,
+    uploadBrandCSV
+} from '../../services/brandService';
 
 const brandTypes = [
     { label: 'Popular Market Brands', value: 1 },
@@ -37,11 +43,16 @@ const brandTypes = [
 
 const Brands = () => {
 
+    const [form] = Form.useForm();
+
     const [brands, setBrands] = useState([]);
+
     const [loading, setLoading] = useState(false);
+
     const [saveLoading, setSaveLoading] = useState(false);
 
     const [searchText, setSearchText] = useState('');
+
     const [page, setPage] = useState(1);
 
     const [pagination, setPagination] = useState({
@@ -51,58 +62,64 @@ const Brands = () => {
         nxtpage: 0
     });
 
-    const [form] = Form.useForm();
-
     const [modalOpen, setModalOpen] = useState(false);
+
     const [csvModalOpen, setCsvModalOpen] = useState(false);
 
     const [editId, setEditId] = useState(null);
+
     const [brandLogo, setBrandLogo] = useState(null);
+
+    const [existingLogo, setExistingLogo] = useState('');
+
     const [csvFile, setCsvFile] = useState(null);
 
     const fetchBrands = async (
-        requestedPage = page,
-        requestedSearch = searchText
+        currentPage = page,
+        search = searchText
     ) => {
 
         try {
 
             setLoading(true);
 
-            const response = await api.post('/brand', {
-                status: 1,
-                page: requestedPage,
-                brand_name: requestedSearch.trim()
+            const response = await getBrands({
+                page: currentPage,
+                limit: 10,
+                search_text: search
             });
 
-            if (response.data.result === "1") {
+            if (response.result === '1') {
 
-                setBrands(response.data.data || []);
+                setBrands(response.data || []);
 
                 setPagination({
-                    limit: response.data.limit || 10,
-                    recCnt: response.data.recCnt || 0,
-                    totalPages: response.data.totalPages || 0,
-                    nxtpage: response.data.nxtpage || 0
+                    limit: response.limit || 10,
+                    recCnt: response.recCnt || 0,
+                    totalPages: response.totalPages || 0,
+                    nxtpage: response.nxtpage || 0
                 });
 
             } else {
 
                 setBrands([]);
 
-                message.error(
-                    response.data.error || 'Unable to fetch brands'
-                );
+                setPagination({
+                    limit: 10,
+                    recCnt: 0,
+                    totalPages: 0,
+                    nxtpage: 0
+                });
 
             }
 
         } catch (error) {
 
-            console.error('Brand API Error:', error);
-
             message.error(
-                error.response?.data?.error || 'Something went wrong'
+                error.response?.data?.message || 'Unable to fetch brands'
             );
+
+            setBrands([]);
 
         } finally {
 
@@ -115,47 +132,57 @@ const Brands = () => {
     useEffect(() => {
 
         const timer = setTimeout(() => {
-            fetchBrands();
+
+            fetchBrands(page, searchText);
+
         }, 400);
 
         return () => clearTimeout(timer);
 
     }, [page, searchText]);
 
-    const closeModal = () => {
-
-        setModalOpen(false);
-        form.resetFields();
-        setBrandLogo(null);
-        setEditId(null);
-
-    };
-
-    const handleAdd = () => {
+    const openAddModal = () => {
 
         setEditId(null);
-        form.resetFields();
+
         setBrandLogo(null);
+
+        setExistingLogo('');
+
+        form.resetFields();
+
         setModalOpen(true);
 
     };
 
-    const handleEdit = (record) => {
-
-        if (record.brand_id === undefined || record.brand_id === null) {
-            message.error('Brand ID missing. Please check backend list API.');
-            return;
-        }
+    const openEditModal = (record) => {
 
         setEditId(record.brand_id);
+
+        setBrandLogo(null);
+
+        setExistingLogo(record.brand_logo || '');
 
         form.setFieldsValue({
             brand_name: record.brand_name,
             type: Number(record.type)
         });
 
-        setBrandLogo(null);
         setModalOpen(true);
+
+    };
+
+    const closeModal = () => {
+
+        setModalOpen(false);
+
+        setEditId(null);
+
+        setBrandLogo(null);
+
+        setExistingLogo('');
+
+        form.resetFields();
 
     };
 
@@ -165,61 +192,47 @@ const Brands = () => {
 
             setSaveLoading(true);
 
-            const isEdit = editId !== null;
+            let response;
 
-            const formData = new FormData();
+            if (editId) {
 
-            formData.append('status', isEdit ? 3 : 2);
+                response = await updateBrand(
+                    editId,
+                    values,
+                    brandLogo
+                );
 
-            if (isEdit) {
-                formData.append('id', editId);
+            } else {
+
+                response = await addBrand(
+                    values,
+                    brandLogo
+                );
+
             }
 
-            formData.append('brand_name', values.brand_name.trim());
-            formData.append('type', values.type);
+            if (response.result === '1') {
 
-            if (brandLogo) {
-                formData.append('brand_logo', brandLogo);
-            }
-
-            console.log('Brand Save:', {
-                status: isEdit ? 3 : 2,
-                id: editId,
-                brand_name: values.brand_name,
-                type: values.type
-            });
-
-            const response = await api.post('/brand', formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data'
-                }
-            });
-
-            if (response.data.result === "1") {
-
-                message.success(response.data.message);
+                message.success(response.message || 'Brand saved successfully');
 
                 closeModal();
 
-                setSearchText('');
                 setPage(1);
+
+                setSearchText('');
 
                 fetchBrands(1, '');
 
             } else {
 
-                message.error(
-                    response.data.error || 'Unable to save brand'
-                );
+                message.error(response.message || 'Unable to save brand');
 
             }
 
         } catch (error) {
 
-            console.error('Save Brand Error:', error);
-
             message.error(
-                error.response?.data?.error || 'Something went wrong'
+                error.response?.data?.message || 'Something went wrong'
             );
 
         } finally {
@@ -234,101 +247,77 @@ const Brands = () => {
 
         try {
 
-            setLoading(true);
+            const response = await deleteBrand(id);
 
-            const formData = new FormData();
+            if (response.result === '1') {
 
-            formData.append('status', 4);
-            formData.append('id', id);
+                message.success(response.message || 'Brand deleted successfully');
 
-            const response = await api.post('/brand', formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data'
-                }
-            });
+                const nextPage =
+                    brands.length === 1 && page > 1
+                        ? page - 1
+                        : page;
 
-            if (response.data.result === "1") {
+                setPage(nextPage);
 
-                message.success(response.data.message);
-
-                fetchBrands();
+                fetchBrands(nextPage, searchText);
 
             } else {
 
-                message.error(
-                    response.data.error || 'Unable to delete brand'
-                );
+                message.error(response.message || 'Unable to delete brand');
 
             }
 
         } catch (error) {
 
-            console.error('Delete Brand Error:', error);
-
             message.error(
-                error.response?.data?.error || 'Something went wrong'
+                error.response?.data?.message || 'Something went wrong'
             );
-
-        } finally {
-
-            setLoading(false);
 
         }
 
     };
 
-    const handleCsvUpload = async () => {
+    const handleCSVUpload = async () => {
 
         if (!csvFile) {
-            message.error('Please select CSV file');
+
+            message.warning('Please select CSV file');
+
             return;
+
         }
 
         try {
 
             setSaveLoading(true);
 
-            const formData = new FormData();
+            const response = await uploadBrandCSV(csvFile);
 
-            formData.append('status', 5);
-            formData.append('csv_file', csvFile);
+            if (response.result === '1') {
 
-            const response = await api.post('/brand', formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data'
-                }
-            });
-
-            if (response.data.result === "1") {
-
-                message.success(response.data.message);
-
-                if (response.data.data?.errors?.length) {
-                    console.log('CSV Upload Errors:', response.data.data.errors);
-                }
+                message.success(response.message || 'CSV uploaded successfully');
 
                 setCsvModalOpen(false);
+
                 setCsvFile(null);
 
-                setSearchText('');
                 setPage(1);
+
+                setSearchText('');
 
                 fetchBrands(1, '');
 
             } else {
 
-                message.error(
-                    response.data.error || 'CSV upload failed'
-                );
+                message.error(response.message || 'CSV upload failed');
 
             }
 
         } catch (error) {
 
-            console.error('CSV Upload Error:', error);
-
             message.error(
-                error.response?.data?.error || 'Something went wrong'
+                error.response?.data?.message || 'CSV upload failed'
             );
 
         } finally {
@@ -345,10 +334,8 @@ const Brands = () => {
             title: 'S.No',
             key: 'sno',
             width: 80,
-
-            render: (_, record, index) => (
+            render: (_, record, index) =>
                 (page - 1) * pagination.limit + index + 1
-            )
         },
 
         {
@@ -361,30 +348,31 @@ const Brands = () => {
             title: 'Brand Logo',
             dataIndex: 'brand_logo',
             key: 'brand_logo',
-
             render: (logo) => (
 
                 logo ? (
+
                     <img
                         src={logo}
                         alt="Brand Logo"
-                        className="w-12 h-12 object-contain"
+                        className="w-14 h-14 object-contain rounded-lg border border-gray-200 p-1"
                     />
+
                 ) : (
-                    <span className="text-slate-400">
+
+                    <span className="text-gray-400">
                         No Logo
                     </span>
+
                 )
 
             )
-
         },
 
         {
             title: 'Brand Type',
             dataIndex: 'type',
             key: 'type',
-
             render: (type) => {
 
                 const selectedType = brandTypes.find(
@@ -393,35 +381,33 @@ const Brands = () => {
 
                 return (
                     <Tag color="blue">
-                        {selectedType?.label || '-'}
+                        {selectedType?.label || 'Unknown'}
                     </Tag>
                 );
 
             }
-
         },
 
         {
-            title: 'Action',
-            key: 'action',
-            width: 180,
-
+            title: 'Actions',
+            key: 'actions',
+            width: 150,
             render: (_, record) => (
 
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
 
                     <Button
                         type="primary"
                         icon={<EditOutlined />}
-                        onClick={() => handleEdit(record)}
+                        onClick={() => openEditModal(record)}
                     />
 
                     <Popconfirm
                         title="Delete Brand"
                         description="Are you sure you want to delete this brand?"
+                        onConfirm={() => handleDelete(record.brand_id)}
                         okText="Yes"
                         cancelText="No"
-                        onConfirm={() => handleDelete(record.brand_id)}
                     >
 
                         <Button
@@ -434,126 +420,102 @@ const Brands = () => {
                 </div>
 
             )
-
         }
 
     ];
 
     return (
 
-        <div className="space-y-6">
+        <div className="p-4 md:p-6">
 
-            <div className="flex items-center justify-between flex-wrap gap-3">
+            <Card className="shadow-sm rounded-xl">
 
-                <div>
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
 
-                    <h1 className="text-2xl font-bold text-slate-800">
-                        Brand Management
-                    </h1>
+                    <div>
 
-                    <p className="text-sm text-slate-500 mt-1">
-                        Manage all car brands
-                    </p>
+                        <h2 className="text-2xl font-bold text-gray-800">
+                            Brand Management
+                        </h2>
 
-                </div>
-
-                <div className="flex gap-2 flex-wrap">
-
-                    <Button
-                        icon={<ReloadOutlined />}
-                        onClick={() => fetchBrands()}
-                    >
-                        Refresh
-                    </Button>
-
-                    <Button
-                        icon={<UploadOutlined />}
-                        onClick={() => setCsvModalOpen(true)}
-                    >
-                        CSV Upload
-                    </Button>
-
-                    <Button
-                        type="primary"
-                        icon={<PlusOutlined />}
-                        onClick={handleAdd}
-                    >
-                        Add Brand
-                    </Button>
-
-                </div>
-
-            </div>
-
-            <Card>
-
-                <Spin spinning={loading}>
-
-                    <div className="mb-5">
-
-                        <Input
-                            placeholder="Search brand name..."
-                            prefix={<SearchOutlined />}
-                            value={searchText}
-                            onChange={(e) => {
-                                setSearchText(e.target.value);
-                                setPage(1);
-                            }}
-                            allowClear
-                            className="max-w-sm"
-                        />
+                        <p className="text-gray-500 mt-1">
+                            Manage car brands
+                        </p>
 
                     </div>
 
-                    <Table
-                        columns={columns}
-                        dataSource={brands}
-                        rowKey="id"
-                        pagination={false}
-                        locale={{
-                            emptyText: (
-                                <Empty description="No brands found" />
-                            )
+                    <div className="flex flex-wrap gap-2">
+
+                        <Button
+                            icon={<ReloadOutlined />}
+                            onClick={() => fetchBrands(page, searchText)}
+                        >
+                            Refresh
+                        </Button>
+
+                        <Button
+                            icon={<UploadOutlined />}
+                            onClick={() => setCsvModalOpen(true)}
+                        >
+                            CSV Upload
+                        </Button>
+
+                        <Button
+                            type="primary"
+                            icon={<PlusOutlined />}
+                            onClick={openAddModal}
+                        >
+                            Add Brand
+                        </Button>
+
+                    </div>
+
+                </div>
+
+                <div className="mb-5">
+
+                    <Input
+                        prefix={<SearchOutlined />}
+                        placeholder="Search brand name..."
+                        allowClear
+                        value={searchText}
+                        onChange={(e) => {
+                            setSearchText(e.target.value);
+                            setPage(1);
                         }}
-                        scroll={{ x: 800 }}
+                        className="max-w-md"
+                        size="large"
                     />
 
-                </Spin>
-
-                <div className="flex justify-between items-center mt-5 flex-wrap gap-3">
-
-                    <p className="text-sm text-slate-500">
-                        Total Brands: {pagination.recCnt}
-                    </p>
-
-                    <div className="flex gap-2">
-
-                        <Button
-                            disabled={page <= 1 || loading}
-                            onClick={() => setPage(page - 1)}
-                        >
-                            Previous
-                        </Button>
-
-                        <Button disabled>
-                            {page} / {pagination.totalPages || 1}
-                        </Button>
-
-                        <Button
-                            disabled={!pagination.nxtpage || loading}
-                            onClick={() => setPage(pagination.nxtpage)}
-                        >
-                            Next
-                        </Button>
-
-                    </div>
-
                 </div>
+
+                <Table
+                    rowKey="brand_id"
+                    columns={columns}
+                    dataSource={brands}
+                    loading={loading}
+                    locale={{
+                        emptyText: (
+                            <Empty description="No brands found" />
+                        )
+                    }}
+                    scroll={{ x: 700 }}
+                    pagination={{
+                        current: page,
+                        pageSize: pagination.limit,
+                        total: pagination.recCnt,
+                        showSizeChanger: false,
+                        showTotal: (total) => `Total ${total} brands`,
+                        onChange: (currentPage) => {
+                            setPage(currentPage);
+                        }
+                    }}
+                />
 
             </Card>
 
             <Modal
-                title={editId !== null ? 'Edit Brand' : 'Add Brand'}
+                title={editId ? 'Update Brand' : 'Add Brand'}
                 open={modalOpen}
                 onCancel={closeModal}
                 footer={null}
@@ -577,7 +539,10 @@ const Brands = () => {
                         ]}
                     >
 
-                        <Input placeholder="Enter brand name" />
+                        <Input
+                            placeholder="Enter brand name"
+                            size="large"
+                        />
 
                     </Form.Item>
 
@@ -595,23 +560,50 @@ const Brands = () => {
                         <Select
                             placeholder="Select brand type"
                             options={brandTypes}
+                            size="large"
                         />
 
                     </Form.Item>
 
                     <Form.Item label="Brand Logo">
 
-                        <input
-                            type="file"
+                        <Upload
                             accept="image/*"
-                            onChange={(e) => {
-                                setBrandLogo(e.target.files?.[0] || null);
+                            maxCount={1}
+                            beforeUpload={(file) => {
+
+                                setBrandLogo(file);
+
+                                return false;
+
                             }}
-                        />
+                            onRemove={() => {
+
+                                setBrandLogo(null);
+
+                            }}
+                            showUploadList
+                        >
+
+                            <Button icon={<UploadOutlined />}>
+                                Select Brand Logo
+                            </Button>
+
+                        </Upload>
+
+                        {existingLogo && !brandLogo && (
+
+                            <img
+                                src={existingLogo}
+                                alt="Existing Logo"
+                                className="w-20 h-20 object-contain mt-3 border rounded-lg p-2"
+                            />
+
+                        )}
 
                     </Form.Item>
 
-                    <div className="flex justify-end gap-2">
+                    <div className="flex justify-end gap-2 mt-6">
 
                         <Button onClick={closeModal}>
                             Cancel
@@ -622,7 +614,7 @@ const Brands = () => {
                             htmlType="submit"
                             loading={saveLoading}
                         >
-                            {editId !== null ? 'Update Brand' : 'Add Brand'}
+                            {editId ? 'Update' : 'Save'}
                         </Button>
 
                     </div>
@@ -638,37 +630,41 @@ const Brands = () => {
                     setCsvModalOpen(false);
                     setCsvFile(null);
                 }}
-                onOk={handleCsvUpload}
+                onOk={handleCSVUpload}
                 okText="Upload"
                 confirmLoading={saveLoading}
             >
 
-                <p className="text-sm text-slate-500 mb-3">
-                    CSV headers: brand_name,type
-                </p>
+                <div className="mb-4 text-gray-500">
+                    CSV file-la brand_name and type columns irukkanum.
+                </div>
 
-                <p className="text-sm text-slate-500 mb-3">
-                    Type values must match the brand type names.
-                </p>
-
-                <Upload
+                <Upload.Dragger
                     accept=".csv"
                     maxCount={1}
                     beforeUpload={(file) => {
+
                         setCsvFile(file);
+
                         return false;
+
                     }}
-                    onRemove={() => {
-                        setCsvFile(null);
-                    }}
-                    fileList={csvFile ? [csvFile] : []}
+                    onRemove={() => setCsvFile(null)}
                 >
 
-                    <Button icon={<UploadOutlined />}>
-                        Select CSV File
-                    </Button>
+                    <p className="text-3xl text-blue-500">
+                        <InboxOutlined />
+                    </p>
 
-                </Upload>
+                    <p className="font-medium">
+                        Click or drag CSV file to upload
+                    </p>
+
+                    <p className="text-gray-400 text-sm">
+                        CSV files only
+                    </p>
+
+                </Upload.Dragger>
 
             </Modal>
 
