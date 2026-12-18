@@ -40,6 +40,14 @@ const Sidebar = ({ collapsed = false, onClose }) => {
                 {
                     key: '/users',
                     label: 'Users'
+                },
+                {
+                    key: '/justify-users',
+                    label: 'Justify Users'
+                },
+                {
+                    key: '/justify-post',
+                    label: 'Justify Posts'
                 }
             ]
         },

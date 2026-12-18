@@ -46,6 +46,8 @@ const Header = ({ collapsed, setCollapsed }) => {
         '/reels': 'Reels',
         '/model-images': 'Model Images',
         '/car-videos': 'Car Videos',
+        '/justify-users' : 'Justify Users',
+        '/justify-post' : 'Justify Post',
         '/settings': 'Settings'
     };
 

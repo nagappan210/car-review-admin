@@ -26,6 +26,8 @@ import ScrapModelImages from '../pages/scrapModelImages/ScrapModelImages';
 import ModelImages from '../pages/modelImages/ModelImages';
 import CarVideos from '../pages/carVideos/CarVideos';
 import UserReels from '../pages/userReels/UserReels';
+import JustifyUsers from '../pages/justifyUsers/JustifyUsers';
+import BannedPosts from '../pages/justifyPost/JustifyPosts';
 
 const AppRoutes = () => {
 
@@ -125,6 +127,15 @@ const AppRoutes = () => {
                             element={<UserReels />}
                         />
                         
+                        <Route 
+                            path="/justify-users" 
+                            element={<JustifyUsers />} 
+                        />
+
+                        <Route 
+                            path="/justify-post" 
+                            element={<BannedPosts />} 
+                        />
                     </Route>
 
                 </Route>
